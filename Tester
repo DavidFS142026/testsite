@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Refined Idea Generator</title>
+<style>
+body {
+    font-family: 'Georgia', serif;
+}
+
+.idea-button {
+    background-color: #617D8A; /* Steel Blue */
+    color: white;
+    padding: 15px 32px;
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+    font-size: 16px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    margin: 5px;
+    border-radius: 5px; /* Added for a smoother look */
+}
+
+.idea-button:hover {
+    background-color: #7B9BAA; /* Lighter Steel Blue on hover */
+    transform: translateY(-2px); /* Slight lift on hover */
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.idea-button:active {
+    transform: translateY(0); /* Press down effect on click */
+    box-shadow: none;
+}
+
+.idea-button.copied {
+    background-color: #4CAF50; /* Green for feedback */
+    animation: copiedBounce 0.3s;
+}
+
+@keyframes copiedBounce {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+
+#ideaOutput {
+    margin-top: 20px;
+    font-size: 24px;
+    font-weight: bold;
+    text-align: center;
+    padding: 10px;
+    border: 1px solid #ddd;
+    background-color: #f9f9f9;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+    min-height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px; /* Added for a smoother look */
+}
+
+#ideaOutput.animated {
+    animation: popIn 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+}
+
+@keyframes popIn {
+    0% {
+        transform: scale(0.8);
+        opacity: 0;
+    }
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+</style>
+</head>
+<body>
+
+<div style="text-align: center; margin-top: 50px;">
+    <button id="generateButton" class="idea-button">Generate Idea</button>
+    <button id="addVerbButton" class="idea-button">Add Verb</button>
+    <button id="addThemeButton" class="idea-button">Add Theme</button>
+    <button id="copyButton" class="idea-button">Copy</button>
+    <button id="resetButton" class="idea-button">Reset</button>
+    <p id="ideaOutput"></p>
+</div>
+
+<script>
+const adjectives = [
+    "abundant", "acerbic", "adroit", "alarming", "ambiguous", "ancient", "anxious", "ardent", "astounding", "austere",
+    "baffling", "benevolent", "brash", "brazen", "brilliant", "callous", "candid", "capricious", "chimerical", "chivalrous",
+    "clandestine", "coherent", "compassionate", "complex", "conspicuous", "contemplative", "corrupt", "courageous", "cryptic", "cynical",
+    "daunting", "deceptive", "decisive", "dejected", "demonic", "derelict", "desolate", "determined", "diligent", "discerning",
+    "disquieting", "disruptive", "doomed", "dubious", "ebullient", "eccentric", "eerie", "eloquent", "elusive", "enigmatic",
+    "ephemeral", "equanimous", "ethereal", "evocative", "exasperating", "exquisite", "facetious", "fanciful", "fervent", "fickle",
+    "formidable", "fragile", "frivolous", "furtive", "garrulous", "ghastly", "gregarious", "grim", "gutsy", "harrowing",
+    "haughty", "haunting", "heroic", "humble", "illicit", "illusory", "illustrious", "impartial", "impetuous", "incandescent",
+    "inconspicuous", "indomitable", "ineffable", "inexplicable", "ingenious", "innovative", "insidious", "insipid", "intrepid", "iridescent",
+    "jaunty", "jocular", "jubilant", "judicious", "kinetic", "kindred", "laconic", "languid", "luminous", "magnanimous",
+    "malicious", "melancholy", "mercurial", "meticulous", "mirthful", "mysterious", "nefarious", "nostalgic", "nuanced", "oblivious",
+    "obsequious", "ominous", "ostentatious", "paradoxical", "perceptive", "perilous", "perplexing", "perspicacious", "pensive", "poignant",
+    "poetic", "pragmatic", "precarious", "profound", "quaint", "querulous", "quiescent", "radiant", "rambunctious", "reclusive",
+    "rejuvenating", "relentless", "reminiscent", "resilient", "reverent", "rhapsodic", "righteous", "romantic", "sagacious", "sanguine",
+    "sardonic", "scenic", "sentimental", "serendipitous", "serene", "skeptical", "somber", "spontaneous", "stoic", "strenuous",
+    "sublime", "surreptitious", "sympathetic", "taciturn", "tenacious", "treacherous", "turbulent", "unassuming", "unfathomable", "unflappable",
+    "unwavering", "urbane", "vacuous", "valiant", "venerable", "verbose", "vicious", "vigilant", "vivacious", "wary",
+    "wistful", "wondrous", "zealous", "zesty", "ablaze", "acrimonious", "agile", "aloof", "amiable", "amorphous",
+    "anarchic", "apocalyptic", "archaic", "articulate", "audacious", "benign", "bilious", "bleak", "boisterous", "brave",
+    "brittle", "burdensome", "caustic", "charming", "circular", "climactic", "colossal", "combative", "convoluted", "cowardly",
+    "crushing", "cunning", "dapper", "debonair", "deceitful", "defiant", "delicate", "delirious", "desperate", "dire",
+    "disastrous", "docile", "downcast", "dreary", "ecstatic", "effervescent", "elated", "enchanting", "epileptic", "erratic",
+    "esoteric", "ethereal", "exalted", "exhausted", "extravagant", "fabulous", "faithful", "famished", "ferocious", "fetid",
+    "fiery", "flat", "fleeting", "fluid", "forbidding", "fractious", "frantic", "frightful", "gauche", "gilded",
+    "glimmering", "glorious", "gossamer", "graceful", "grandiloquent", "grizzly", "haggard", "harrowed", "hideous", "hollow",
+    "humdrum", "ignominious", "imminent", "imperious", "incisive", "incomprehensible", "indignant", "inevitable", "infamous", "inquisitive",
+    "insane", "insatiable", "insidious", "inscrutable", "irascible", "jaded", "jovial", "jumbled", "karmic", "lacerated",
+    "liminal", "lithe", "loathsome", "ludicrous", "lurid", "magnificent", "malevolent", "mammoth", "manic", "meandering",
+    "melodramatic", "militant", "monolithic", "morbid", "myopic", "narcissistic", "nebulous", "nomadic", "noxious", "numinous",
+    "obsolete", "oppressive", "ornate", "panicked", "paranoid", "penitent", "pithy", "placid", "plaintive", "pompous",
+    "potent", "puerile", "purgatorial", "quixotic", "rambling", "rapacious", "ratty", "rebellious", "redundant", "regal",
+    "repulsive", "revolting", "risqué", "robust", "rotten", "ruthless", "saccharine", "salty", "salubrious", "sanguine",
+    "satanic", "savage", "scabrous", "schismatic", "scorching", "secretive", "sepulchral", "shambolic", "sinister", "sleek",
+    "slimy", "slothful", "smarmy", "solemn", "solicitous", "sordid", "spectral", "splendid", "stagnant", "startling",
+    "stealthy", "stifling", "streaked", "stricken", "subtle", "sulking", "superficial", "swashbuckling", "tempestuous", "tenebrous",
+    "terse", "thorny", "timorous", "titillating", "transcendent", "transparent", "tremulous", "turbulent", "ubiquitous", "unadorned",
+    "unctuous", "undulating", "unruly", "unsettling", "untimely", "vacant", "vagabond", "vapid", "venomous", "vexing",
+    "virulent", "visceral", "vituperative", "volcanic", "vulnerable", "wayward", "whimsical", "wretched", "wry", "zany", "zombie"
+];
+
+const nouns = [
+    "abyss", "alchemy", "anarchy", "anguish", "antiquities", "apathy", "apparition", "ascent", "asceticism", "audacity",
+    "austerity", "blasphemy", "bounty", "bravery", "bravado", "calamity", "camaraderie", "cataclysm", "chaos", "chivalry",
+    "citadel", "civilization", "clandestine", "communion", "compassion", "conundrum", "conviction", "cosmology", "creed", "cruelty",
+    "delirium", "destiny", "dichotomy", "diligence", "disdain", "disillusionment", "dissonance", "domain", "dreamscape", "duality",
+    "eccentricity", "eden", "elegance", "empathy", "endeavor", "equilibrium", "eternity", "eulogy", "exile", "expedition",
+    "fabrication", "fallacy", "fandom", "fervor", "fortitude", "fracture", "fragility", "frenzy", "futility", "gaiety",
+    "gallantry", "genesis", "gloom", "glory", "gratitude", "grief", "harmony", "havoc", "heresy", "hoax",
+    "hubris", "iconoclast", "identity", "illusion", "imbroglio", "immensity", "inertia", "infamy", "inflection", "ingenuity",
+    "innocence", "insanity", "insurrection", "intrepidity", "jaunt", "jinx", "jubilation", "justice", "karma", "kinship",
+    "labyrinth", "legacy", "liberation", "locus", "longevity", "lunacy", "magnanimity", "malaise", "malice", "manifestation",
+    "metamorphosis", "mirth", "misery", "monolith", "mortality", "mutiny", "mystery", "mythos", "narcissism", "nemesis",
+    "nihilism", "novice", "oblivion", "odyssey", "onus", "opulence", "paradigm", "pathos", "paucity", "penitence",
+    "perception", "perplexity", "pinnacle", "plight", "prodigy", "prophecy", "purgatory", "quandary", "rebellion", "reflection",
+    "reformation", "refuge", "renaissance", "reparations", "reverence", "rhapsody", "sanctuary", "sarcasm", "schism", "serenity",
+    "solitude", "specter", "stasis", "stoicism", "subterfuge", "sympathy", "taboo", "tenacity", "threshold", "treachery",
+    "tribulation", "trilogy", "turbulence", "tyranny", "ubiquity", "unison", "utopia", "valiance", "vengeance", "vigilance",
+    "virtue", "visage", "vortex", "whimsy", "wistfulness", "xenophobia", "zenith", "zealot", "zeitgeist", "zest",
+    "acumen", "affliction", "allegory", "amnesia", "anachronism", "apotheosis", "ascendance", "atrocity", "betrayal", "blight",
+    "cabal", "cacophony", "cadence", "calm", "censure", "chronicle", "climax", "conspiracy", "conundrum", "covenant",
+    "culprit", "dastard", "debutante", "delusion", "despot", "disgrace", "disparity", "divergence", "drama", "dynamo",
+    "eclipse", "egotist", "enigma", "entropy", "epiphany", "euphemism", "expanse", "extinction", "fable", "fiasco",
+    "fidelity", "fractal", "frailty", "fury", "gargoyle", "gloom", "gluttony", "grimoire", "guardian", "gullibility",
+    "heritage", "hierarchy", "hilarity", "holocaust", "homage", "humility", "hysteria", "ideology", "ignominy", "illness",
+    "impulse", "incantation", "inclemency", "indignation", "inferno", "iniquity", "insurgency", "irony", "jeopardy", "jester",
+    "juggernaut", "kismet", "kleptomania", "knave", "lacuna", "levity", "ligature", "lullaby", "maelstrom", "mandate",
+    "maverick", "menagerie", "mercy", "milieu", "misanthrope", "mischief", "mockery", "momentum", "morality", "mutiny",
+    "nirvana", "obfuscation", "oligarchy", "omission", "onslaught", "oracle", "ordeal", "pantomime", "paragon", "patience",
+    "patois", "pendulum", "phobia", "pinnacle", "pittance", "plenitude", "predator", "prelude", "prodigal", "propensity",
+    "pundit", "quantum", "quagmire", "quietude", "rancor", "rapture", "reactionary", "relic", "remorse", "reprieve",
+    "revelation", "ritual", "ruin", "saga", "salvation", "sanctity", "sarcophagus", "scandal", "sentinel", "soliloquy",
+    "squalor", "statue", "stigma", "stratagem", "symbiosis", "synopsis", "tableau", "tempest", "tenor", "torment",
+    "tradition", "trauma", "trek", "tumult", "turmoil", "usurpation", "vagrancy", "veracity", "vestige", "vignette",
+    "villainy", "viscosity", "voyage", "wail", "whirlwind", "woe", "wunderkind", "yearning", "zest", "zombie"
+];
+
+const verbs = [
+    "abandoned", "abated", "absolved", "accelerated", "accomplished", "adjudicated", "admired", "adopted", "adorned", "advocated",
+    "agitated", "alluded", "analyzed", "animated", "appeased", "applauded", "approached", "aroused", "articulated", "ascended",
+    "ascertained", "aspired", "assimilated", "astonished", "augmented", "baptized", "betrayed", "blazed", "blossomed", "brooded",
+    "catalyzed", "celebrated", "chastened", "chronicled", "coaxed", "commenced", "compelled", "conceded", "confronted", "conjured",
+    "conquered", "consecrated", "considered", "contemplated", "convened", "converted", "corrupted", "cultivated", "dared", "dazzled",
+    "deceived", "decreed", "defended", "defied", "delighted", "demolished", "denounced", "depicted", "descended", "designed",
+    "detached", "devoured", "discovered", "divined", "doubled", "dreamed", "dwelled", "eclipsed", "elucidated", "embraced",
+    "emitted", "empowered", "enchanted", "encouraged", "enveloped", "envisioned", "eroded", "escaped", "evaded", "evolved",
+    "exhumed", "exiled", "expanded", "expelled", "exploded", "fabricated", "facilitated", "faltered", "fathomed", "fermented",
+    "flourished", "forged", "fortified", "fostered", "fractured", "fulfilled", "generated", "grappled", "hallowed", "harmonized",
+    "haunted", "heralded", "honed", "humbled", "ignited", "illuminated", "imagined", "impacted", "implemented", "implored",
+    "imposed", "incinerated", "infused", "infiltrated", "inspired", "instigated", "intervened", "intoxicated", "intrigued", "invoked",
+    "jettisoned", "journeyed", "judged", "lamented", "liberated", "litigated", "manifested", "mastered", "meditated", "mirrored",
+    "mobilized", "morphed", "navigated", "negated", "nurtured", "obliterated", "observed", "operated", "orchestrated", "overcame",
+    "panicked", "perceived", "persevered", "pilfered", "plotted", "pondered", "praised", "predicted", "prescribed", "prevailed",
+    "propelled", "protected", "questioned", "radiated", "reawakened", "rebuked", "reclaimed", "reconciled", "rekindled", "relinquished",
+    "remembered", "renounced", "repented", "represented", "resolved", "reveled", "reverberated", "revered", "revitalized", "revolutionized",
+    "sacrificed", "sanctioned", "sculpted", "searched", "sheltered", "silenced", "solicited", "solved", "spiraled", "stifled",
+    "strived", "subdued", "suffered", "summoned", "sustained", "swayed", "symbolized", "synthesized", "tempted", "tested",
+    "thwarted", "tormented", "traced", "transcended", "transformed", "traveled", "trekked", "triumphant", "uncovered", "underwent",
+    "unified", "unleashed", "unraveled", "upheld", "vanquished", "vaulted", "ventured", "vibrated", "visited", "volunteered",
+    "wandered", "wielded", "withstood", "yearned", "yielded", "zeroed", "absorbed", "acted", "admonished", "analyzed",
+    "apprised", "argued", "assaulted", "awarded", "basked", "bellowed", "blighted", "bothered", "brokered", "bullied",
+    "cajoled", "chided", "civilized", "classified", "colluded", "communed", "compiled", "concluded", "consented", "construed",
+    "contested", "controlled", "counseled", "countered", "curated", "dampened", "darted", "debated", "deciphered", "declaimed",
+    "delegated", "demanded", "departed", "depleted", "detonated", "disbanded", "discerned", "dissolved", "distilled", "distressed",
+    "documented", "drafted", "drank", "dwindled", "elected", "eloped", "enacted", "endured", "enforced", "ensnared",
+    "established", "estimated", "evaluated", "exchanged", "exhorted", "existed", "expatriated", "fainted", "fended", "feted",
+    "filtered", "flew", "flirted", "fluctuated", "focused", "fomented", "forecasted", "forgave", "fumbled", "gained",
+    "gauged", "glided", "grumbled", "guesstimated", "hackled", "haggled", "heaved", "hindered", "hoisted", "hoped",
+    "hypothesized", "ignored", "imbibed", "imported", "imprisoned", "incurred", "indexed", "indicted", "inflicted", "inquired",
+    "interrogated", "interrupted", "interviewed", "investigated", "isolated", "jailed", "jerked", "jolted", "kicked", "kissed",
+    "lacerated", "lectured", "leveled", "leveraged", "lightened", "lit", "loitered", "loathed", "lurked", "managed",
+    "marveled", "meandered", "measured", "mediated", "melted", "mentored", "mimicked", "minimized", "misread", "misunderstood",
+    "monitored", "mourned", "muddled", "mused", "negotiated", "nuked", "obstructed", "offended", "omitted", "opined",
+    "palliated", "pardoned", "parleyed", "pestered", "petrified", "phoned", "piloted", "pined", "plunged", "pounded",
+    "presaged", "proclaimed", "procured", "profited", "promoted", "prostrated", "pursued", "quelled", "rallied", "rambled",
+    "reciprocated", "recounted", "recruited", "redefined", "rehearsed", "reigned", "relayed", "remodeled", "rendered", "repatriated",
+    "repelled", "reprimanded", "repudiated", "rescued", "resisted", "respected", "restored", "resurrected", "retaliated", "retreated",
+    "revealed", "revolted", "ruminated", "sailed", "sanctified", "sang", "scoffed", "scolded", "scrutinized", "seethed",
+    "shelved", "showed", "shunned", "slept", "smiled", "snaked", "soared", "spared", "spawned", "spied",
+    "stalked", "stammered", "stared", "starved", "stumbled", "suffocated", "surrendered", "swore", "tacitly", "tackled",
+    "tamed", "tangled", "tantalized", "teased", "teleported", "tempered", "threatened", "thrilled", "tickled", "toiled",
+    "torched", "tortured", "trafficked", "trained", "transgressed", "transmitted", "trapped", "tripped", "trusted", "twisted",
+    "ululated", "unburdened", "unfurled", "unlocked", "upgraded", "urged", "ushered", "vacillated", "verified", "vilified",
+    "vindicated", "violated", "vocalized", "voyaged", "waited", "wavered", "wept", "willed", "witnessed", "wondered",
+    "wrestled", "writhed", "yawned", "yelled", "yoked", "zagged", "zapped", "zoomed"
+];
+
+const themes = [
+    "sci-fi", "fantasy", "drama", "romance", "mafia", "comedy", "horror", "historical", "alternate reality", "superhero", "dystopia",
+    "steampunk", "cyberpunk", "noir", "western", "apocalypse", "post-apocalyptic", "utopia", "mythology", "folklore", "fairy tale",
+    "ghost story", "paranormal", "psychological thriller", "slasher", "monster", "vampire", "werewolf", "zombie", "space opera",
+    "mecha", "biopunk", "solarpunk", "tech-noir", "time travel", "multiverse", "heist", "spy", "courtroom drama", "medical drama",
+    "political thriller", "action", "adventure", "mystery", "police procedural", "cozy mystery", "urban fantasy", "high fantasy",
+    "low fantasy", "hard sci-fi", "soft sci-fi", "epic fantasy", "coming-of-age", "found family", "love triangle", "enemies-to-lovers",
+    "friends-to-lovers", "dark romance", "sweet romance", "gangster", "crime", "film noir", "pulp fiction", "satire", "dark comedy",
+    "slapstick", "absurdist", "surrealism", "tragicomedy", "historical fiction", "biographical", "period drama", "war", "medieval",
+    "ancient", "victorian", "roaring twenties", "cold war", "punk rock", "grunge", "funk", "jazz age", "swashbuckling", "gothic",
+    "found footage", "cosmic horror", "lovecraftian", "existential", "philosophical", "political satire", "social commentary",
+    "coming-of-age", "family saga", "buddy cop", "road trip", "survival", "catastrophe", "disaster", "survival horror", "found family",
+    "psychological", "existential", "philosophical", "political satire", "social commentary", "coming-of-age", "family saga",
+    "buddy cop", "road trip", "survival", "catastrophe", "disaster", "survival horror", "found family", "psychological",
+    "existential", "philosophical", "political satire", "social commentary", "coming-of-age", "family saga", "buddy cop",
+    "road trip", "survival", "catastrophe", "disaster", "survival horror", "found family", "psychological", "existential",
+    "philosophical", "political satire", "social commentary", "coming-of-age", "family saga", "buddy cop", "road trip",
+    "survival", "catastrophe", "disaster", "survival horror", "spy thriller", "legal drama", "supernatural", "speculative fiction",
+    "fantasy romance", "young adult", "children's fiction", "erotic fiction", "biography", "autobiography", "memoir",
+    "true crime", "documentary", "mockumentary", "silent film", "animated", "claymation", "stop motion", "live action",
+    "musical", "opera", "ballet", "experimental", "art film", "indie", "blockbuster", "foreign film", "cult classic",
+    "family film", "holiday film", "sports drama", "action comedy", "romantic comedy", "dramedy", "teen drama",
+    "slice of life", "martial arts", "wuxia", "magical realism", "urban fantasy", "litRPG", "gamlit", "isekai",
+    "military sci-fi", "hard sci-fi", "soft sci-fi", "spy", "espionage", "court intrigue", "political intrigue",
+    "school life", "university life", "office life", "journalistic", "procedural", "found footage", "transhumanism",
+    "cosmic horror", "lovecraftian", "existential", "philosophical", "political satire", "social commentary",
+    "coming-of-age", "family saga", "buddy cop", "road trip", "survival", "catastrophe", "disaster", "survival horror", "found family",
+    "psychological", "existential", "philosophical", "political satire", "social commentary", "coming-of-age", "family saga",
+    "buddy cop", "road trip", "survival", "catastrophe", "disaster", "survival horror", "found family", "psychological",
+    "existential", "philosophical", "political satire", "social commentary", "coming-of-age", "family saga", "buddy cop",
+    "road trip", "survival", "catastrophe", "disaster", "survival horror"
+];
+
+// Helper function to get a unique random word from an array
+function getUniqueRandomWord(arr, excludeWords = []) {
+    const availableWords = arr.filter(word => !excludeWords.includes(word));
+    if (availableWords.length === 0) {
+        return null;
+    }
+    const randomIndex = Math.floor(Math.random() * availableWords.length);
+    return availableWords[randomIndex];
+}
+
+// Function to generate and display the random idea
+function generateIdea() {
+    const outputElement = document.getElementById("ideaOutput");
+    outputElement.classList.remove("animated");
+    void outputElement.offsetWidth;
+    
+    const randomAdjective = getUniqueRandomWord(adjectives);
+    const randomNoun = getUniqueRandomWord(nouns);
+
+    if (randomAdjective && randomNoun) {
+        outputElement.textContent = `${randomAdjective} ${randomNoun}`;
+        outputElement.classList.add("animated");
+    } else {
+        outputElement.textContent = "No idea could be generated.";
+    }
+}
+
+// Function to add a random verb to the existing idea
+function addVerb() {
+    const outputElement = document.getElementById("ideaOutput");
+    const currentText = outputElement.textContent.trim();
+
+    if (currentText !== "") {
+        const existingWords = currentText.split(' ');
+        const randomVerb = getUniqueRandomWord(verbs, existingWords);
+        if (randomVerb) {
+            outputElement.textContent += ` ${randomVerb}`;
+            outputElement.classList.remove("animated");
+            void outputElement.offsetWidth;
+            outputElement.classList.add("animated");
+        }
+    }
+}
+
+// Function to add a random theme to the existing idea
+function addTheme() {
+    const outputElement = document.getElementById("ideaOutput");
+    const currentText = outputElement.textContent.trim();
+
+    if (currentText !== "") {
+        const existingWords = currentText.split(' ');
+        const randomTheme = getUniqueRandomWord(themes, existingWords);
+        if (randomTheme) {
+            outputElement.textContent += ` (${randomTheme})`;
+            outputElement.classList.remove("animated");
+            void outputElement.offsetWidth;
+            outputElement.classList.add("animated");
+        }
+    }
+}
+
+// Function to reset the idea output
+function resetIdea() {
+    const outputElement = document.getElementById("ideaOutput");
+    outputElement.textContent = "";
+    outputElement.classList.remove("animated");
+}
+
+// Function to copy the idea to the clipboard with a fallback
+function copyIdea() {
+    const ideaText = document.getElementById("ideaOutput").textContent;
+    const copyButton = document.getElementById("copyButton");
+    const originalText = copyButton.textContent;
+
+    if (ideaText) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(ideaText)
+                .then(() => {
+                    copyButton.textContent = "Copied!";
+                    copyButton.classList.add("copied");
+                    setTimeout(() => {
+                        copyButton.textContent = originalText;
+                        copyButton.classList.remove("copied");
+                    }, 1500);
+                })
+                .catch(err => {
+                    console.error('Failed to copy using clipboard API: ', err);
+                    fallbackCopy(ideaText);
+                });
+        } else {
+            fallbackCopy(ideaText);
+        }
+    }
+
+    function fallbackCopy(text) {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+            document.execCommand('copy');
+            copyButton.textContent = "Copied!";
+            copyButton.classList.add("copied");
+            setTimeout(() => {
+                copyButton.textContent = originalText;
+                copyButton.classList.remove("copied");
+            }, 1500);
+        } catch (err) {
+            console.error('Fallback copy failed: ', err);
+        }
+        document.body.removeChild(textarea);
+    }
+}
+
+// Add event listeners to the buttons
+document.getElementById("generateButton").addEventListener("click", generateIdea);
+document.getElementById("addVerbButton").addEventListener("click", addVerb);
+document.getElementById("addThemeButton").addEventListener("click", addTheme);
+document.getElementById("resetButton").addEventListener("click", resetIdea);
+document.getElementById("copyButton").addEventListener("click", copyIdea);
+</script>
+
+</body>
+</html>
